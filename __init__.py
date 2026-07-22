@@ -166,7 +166,7 @@ class ConfigDialog(QDialog):
         default = cfg.get("default_rollover")
         self.default.setValue(default if default is not None else 4)
 
-        self.reset = QCheckBox("Restore default reset time when leaving reviews")
+        self.reset = QCheckBox("Restore default reset time when finishing reviews")
         self.reset.setChecked(bool(cfg.get("reset_on_review_end")))
 
         self.extend = QCheckBox(
@@ -253,9 +253,14 @@ def on_profile_open():
 def on_reviewer_end():
     cfg = get_config()
     default = cfg.get("default_rollover")
-    if cfg.get("reset_on_review_end") and default is not None and mw.col:
-        set_rollover(default)
-        tooltip("Reset time restored to %02d:00" % (default % 24), period=1000)
+    if not cfg.get("reset_on_review_end") or default is None or not mw.col:
+        return
+    # Only restore when reviews are actually finished (empty queue), not when the
+    # user simply leaves the reviewer mid-session.
+    if sum(mw.col.sched.counts()) > 0:
+        return
+    set_rollover(default)
+    tooltip("Reset time restored to %02d:00" % (default % 24), period=1000)
 
 
 gui_hooks.profile_did_open.append(on_profile_open)

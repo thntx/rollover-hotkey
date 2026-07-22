@@ -5,7 +5,8 @@
 - `default_rollover`: the "home" reset hour (0-23). Auto-filled with your current
   value on first run. Change it here to set your own default.
 - `reset_on_review_end`: when `true`, the reset time returns to `default_rollover`
-  every time you leave the reviewer.
+  when you finish your reviews (the queue is empty). Leaving the reviewer with cards
+  still due does not trigger it.
 - `auto_extend_on_reviews`: when `true`, entering the reviewer arms a one-shot
   timer that fires exactly when only `threshold` minutes are left before the day
   ends; at that moment the reset time is bumped +1 hour so intraday cards don't

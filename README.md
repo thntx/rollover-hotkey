@@ -18,7 +18,7 @@ A tooltip confirms the new value each time.
 ### Default reset time
 Set a "home" reset hour. It is filled in automatically with your current value the
 first time the add-on runs, and you can optionally have the reset time snap back to
-it every time you leave the reviewer.
+it whenever you finish your reviews.
 
 ### Auto-extend while reviewing
 Reviewing late and worried a learning card will roll over to tomorrow? Turn this on
