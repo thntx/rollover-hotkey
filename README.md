@@ -11,7 +11,7 @@ Press a key to add or subtract one hour from the day rollover without opening th
 preferences. Defaults:
 
 - `<` — increase the reset time by 1 hour.
-- `>` (Shift + `<`) — decrease it by 1 hour.
+- `>` (`Shift + <`) — decrease it by 1 hour.
 - `Ctrl + <` — set the reset time back to your default.
 
 A tooltip confirms the new value each time.
