@@ -1,0 +1,253 @@
+from datetime import datetime, timedelta
+
+from aqt import mw, gui_hooks
+from aqt.qt import (
+    QShortcut,
+    QKeySequence,
+    QAction,
+    QDialog,
+    QVBoxLayout,
+    QFormLayout,
+    QKeySequenceEdit,
+    QSpinBox,
+    QCheckBox,
+    QDialogButtonBox,
+    QTimer,
+    QPushButton,
+    QHBoxLayout,
+)
+from aqt.utils import tooltip, showWarning
+
+
+def get_config():
+    return mw.addonManager.getConfig(__name__) or {}
+
+
+def save_config(cfg):
+    mw.addonManager.writeConfig(__name__, cfg)
+
+
+def get_rollover():
+    return mw.col.get_preferences().scheduling.rollover
+
+
+def set_rollover(hour):
+    hour = hour % 24
+    prefs = mw.col.get_preferences()
+    prefs.scheduling.rollover = hour
+    mw.col.set_preferences(prefs)
+    return hour
+
+
+def change_rollover(delta):
+    if not mw.col:
+        return
+    new = set_rollover(get_rollover() + delta)
+    tooltip("Reset time: %02d:00" % new, period=1000)
+
+
+def secs_to_rollover(hour):
+    now = datetime.now()
+    boundary = now.replace(hour=hour % 24, minute=0, second=0, microsecond=0)
+    if boundary <= now:
+        boundary += timedelta(days=1)
+    return (boundary - now).total_seconds()
+
+
+def max_deck_step_minutes():
+    """Largest learning/relearning step (in minutes) across all deck presets."""
+    best = 0.0
+    try:
+        for conf in mw.col.decks.all_config():
+            for key in ("new", "lapse"):
+                for step in conf.get(key, {}).get("delays", []):
+                    if step > best:
+                        best = step
+    except Exception:
+        return 0.0
+    return best
+
+
+def threshold_minutes():
+    return get_config().get("extend_threshold_minutes", 10)
+
+
+_timer = None
+
+
+def _ensure_timer():
+    global _timer
+    if _timer is None:
+        _timer = QTimer(mw)
+        _timer.setSingleShot(True)
+        _timer.timeout.connect(on_extend_fire)
+    return _timer
+
+
+def cancel_extend():
+    if _timer is not None:
+        _timer.stop()
+
+
+def schedule_extend():
+    """Arm a single-shot timer to fire exactly when only `threshold` minutes are
+    left before the day ends. Only while reviewing and the option is on."""
+    cancel_extend()
+    cfg = get_config()
+    if not cfg.get("auto_extend_on_reviews") or not mw.col or mw.state != "review":
+        return
+    delay = secs_to_rollover(get_rollover()) - threshold_minutes() * 60
+    if delay < 0:
+        delay = 0  # already inside the window: fire right away
+    _ensure_timer().start(int(delay * 1000) + 100)
+
+
+def on_extend_fire():
+    if mw.state != "review" or not get_config().get("auto_extend_on_reviews") or not mw.col:
+        return
+    new = set_rollover(get_rollover() + 1)
+    tooltip("Day extended — reset time now %02d:00" % new, period=2000)
+    schedule_extend()  # re-arm for the next boundary (~1h later)
+
+
+def on_state_change(new_state, old_state):
+    if new_state == "review":
+        schedule_extend()
+    else:
+        cancel_extend()
+
+
+_shortcuts = []
+
+
+def setup_shortcuts():
+    cfg = get_config()
+    for sc in _shortcuts:
+        sc.setParent(None)
+    _shortcuts.clear()
+
+    inc = QShortcut(QKeySequence(cfg.get("increase_shortcut", "<")), mw)
+    inc.activated.connect(lambda: change_rollover(1))
+
+    dec = QShortcut(QKeySequence(cfg.get("decrease_shortcut", ">")), mw)
+    dec.activated.connect(lambda: change_rollover(-1))
+
+    _shortcuts.extend([inc, dec])
+
+
+class ConfigDialog(QDialog):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle("Rollover Hotkey")
+        cfg = get_config()
+
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+
+        self.inc = QKeySequenceEdit(QKeySequence(cfg.get("increase_shortcut", "<")))
+        self.dec = QKeySequenceEdit(QKeySequence(cfg.get("decrease_shortcut", ">")))
+
+        self.default = QSpinBox()
+        self.default.setRange(0, 23)
+        self.default.setSuffix(":00")
+        default = cfg.get("default_rollover")
+        self.default.setValue(default if default is not None else 4)
+
+        self.reset = QCheckBox("Restore default reset time when leaving reviews")
+        self.reset.setChecked(bool(cfg.get("reset_on_review_end")))
+
+        self.extend = QCheckBox(
+            "While reviewing, push reset time +1h when the day is about to end"
+        )
+        self.extend.setChecked(bool(cfg.get("auto_extend_on_reviews")))
+
+        self.minutes = QSpinBox()
+        self.minutes.setRange(1, 1440)
+        self.minutes.setSuffix(" min")
+        self.minutes.setValue(int(cfg.get("extend_threshold_minutes", 10)))
+
+        detect = QPushButton("Detect from decks")
+        detect.clicked.connect(self.on_detect)
+
+        threshold_row = QHBoxLayout()
+        threshold_row.addWidget(self.minutes)
+        threshold_row.addWidget(detect)
+
+        form.addRow("Increase key:", self.inc)
+        form.addRow("Decrease key:", self.dec)
+        form.addRow("Default reset time:", self.default)
+        layout.addLayout(form)
+        layout.addWidget(self.reset)
+        layout.addWidget(self.extend)
+
+        form2 = QFormLayout()
+        form2.addRow("Threshold:", threshold_row)
+        layout.addLayout(form2)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self.on_accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def on_detect(self):
+        step = max_deck_step_minutes()
+        if step <= 0:
+            showWarning(
+                "Could not detect a learning step from your decks. "
+                "Keeping the current value.",
+                parent=self,
+            )
+            return
+        self.minutes.setValue(max(1, round(step)))
+
+    def on_accept(self):
+        cfg = get_config()
+        inc = self.inc.keySequence().toString() or "<"
+        dec = self.dec.keySequence().toString() or ">"
+        cfg["increase_shortcut"] = inc
+        cfg["decrease_shortcut"] = dec
+        cfg["default_rollover"] = self.default.value()
+        cfg["reset_on_review_end"] = self.reset.isChecked()
+        cfg["auto_extend_on_reviews"] = self.extend.isChecked()
+        cfg["extend_threshold_minutes"] = self.minutes.value()
+        save_config(cfg)
+        setup_shortcuts()
+        schedule_extend()  # re-arm with the new settings (no-op if disabled/not reviewing)
+        self.accept()
+
+
+def open_config_dialog():
+    ConfigDialog(mw).exec()
+
+
+def setup_menu():
+    action = QAction("Rollover Hotkey Settings", mw)
+    action.triggered.connect(open_config_dialog)
+    mw.form.menuTools.addAction(action)
+
+
+def on_profile_open():
+    cfg = get_config()
+    # First install: seed the default with whatever value the collection has now.
+    if cfg.get("default_rollover") is None:
+        cfg["default_rollover"] = get_rollover()
+        save_config(cfg)
+    setup_shortcuts()
+
+
+def on_reviewer_end():
+    cfg = get_config()
+    default = cfg.get("default_rollover")
+    if cfg.get("reset_on_review_end") and default is not None and mw.col:
+        set_rollover(default)
+        tooltip("Reset time restored to %02d:00" % (default % 24), period=1000)
+
+
+gui_hooks.profile_did_open.append(on_profile_open)
+gui_hooks.reviewer_will_end.append(on_reviewer_end)
+gui_hooks.state_did_change.append(on_state_change)
+
+setup_menu()
+mw.addonManager.setConfigAction(__name__, open_config_dialog)

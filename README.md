@@ -1,0 +1,47 @@
+# Rollover Hotkey
+
+An Anki add-on that lets you shift the **next day starts at** hour (the day
+rollover) on the fly with a hotkey, plus keep it from cutting your session short
+while you still have intraday cards to review.
+
+## Features
+
+### Hotkeys
+Press a key to add or subtract one hour from the day rollover without opening the
+preferences. Defaults:
+
+- `<` — increase the reset time by 1 hour.
+- `>` (Shift + `<`) — decrease it by 1 hour.
+
+A tooltip confirms the new value each time.
+
+### Default reset time
+Set a "home" reset hour. It is filled in automatically with your current value the
+first time the add-on runs, and you can optionally have the reset time snap back to
+it every time you leave the reviewer.
+
+### Auto-extend while reviewing
+Reviewing late and worried a learning card will roll over to tomorrow? Turn this on
+and, when only a few minutes are left before the day ends, the reset time is bumped
++1 hour automatically so intraday cards stay in today's queue. A one-shot timer is
+armed when you enter the reviewer and fires exactly at the right moment; it is
+cancelled when you leave or finish reviews, then re-armed for the next boundary.
+
+The threshold (how many minutes of headroom to keep) defaults to 10, and a **Detect
+from decks** button fills it with the largest learning / relearning step across your
+deck presets.
+
+## Settings
+
+Open **Tools → Rollover Hotkey Settings** (or the *Config* button in the Add-ons
+window).
+
+## Installation
+
+In Anki, go to **Tools → Add-ons → Get Add-ons…**, paste the code and restart Anki:
+
+```
+CODE
+```
+
+You can also find it on [AnkiWeb](https://ankiweb.net/shared/info/CODE).
