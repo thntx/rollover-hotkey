@@ -25,7 +25,9 @@ Reviewing late and worried a learning card will roll over to tomorrow? Turn this
 and, when only a few minutes are left before the day ends, the reset time is bumped
 +1 hour automatically so intraday cards stay in today's queue. A one-shot timer is
 armed when you enter the reviewer and fires exactly at the right moment; it is
-cancelled when you leave or finish reviews, then re-armed for the next boundary.
+cancelled when you leave or finish reviews, then re-armed for the next boundary. If
+you have already moved the rollover yourself, the automatic bump steps aside and
+leaves your value untouched.
 
 The threshold (how many minutes of headroom to keep) defaults to 10, and a **Detect
 from decks** button fills it with the largest learning / relearning step across your
@@ -41,7 +43,7 @@ window).
 In Anki, go to **Tools → Add-ons → Get Add-ons…**, paste the code and restart Anki:
 
 ```
-CODE
+1503097117
 ```
 
-You can also find it on [AnkiWeb](https://ankiweb.net/shared/info/CODE).
+You can also find it on [AnkiWeb](https://ankiweb.net/shared/info/1503097117).

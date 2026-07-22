@@ -44,6 +44,7 @@ def change_rollover(delta):
         return
     new = set_rollover(get_rollover() + delta)
     tooltip("Reset time: %02d:00" % new, period=1000)
+    schedule_extend()  # keep the auto-extend timer in sync with the manual change
 
 
 def secs_to_rollover(hour):
@@ -89,21 +90,33 @@ def cancel_extend():
         _timer.stop()
 
 
+_expected_hour = None
+
+
 def schedule_extend():
     """Arm a single-shot timer to fire exactly when only `threshold` minutes are
     left before the day ends. Only while reviewing and the option is on."""
+    global _expected_hour
     cancel_extend()
+    _expected_hour = None
     cfg = get_config()
     if not cfg.get("auto_extend_on_reviews") or not mw.col or mw.state != "review":
         return
-    delay = secs_to_rollover(get_rollover()) - threshold_minutes() * 60
+    hour = get_rollover()
+    delay = secs_to_rollover(hour) - threshold_minutes() * 60
     if delay < 0:
         delay = 0  # already inside the window: fire right away
+    _expected_hour = hour
     _ensure_timer().start(int(delay * 1000) + 100)
 
 
 def on_extend_fire():
     if mw.state != "review" or not get_config().get("auto_extend_on_reviews") or not mw.col:
+        return
+    # Only bump if the rollover is still where we scheduled against. If the user
+    # already moved it (hotkey, preferences...), leave it alone and re-arm.
+    if get_rollover() != _expected_hour:
+        schedule_extend()
         return
     new = set_rollover(get_rollover() + 1)
     tooltip("Day extended — reset time now %02d:00" % new, period=2000)
