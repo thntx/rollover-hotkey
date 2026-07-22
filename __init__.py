@@ -145,7 +145,20 @@ def setup_shortcuts():
     dec = QShortcut(QKeySequence(cfg.get("decrease_shortcut", ">")), mw)
     dec.activated.connect(lambda: change_rollover(-1))
 
-    _shortcuts.extend([inc, dec])
+    reset = QShortcut(QKeySequence(cfg.get("default_shortcut", "Ctrl+<")), mw)
+    reset.activated.connect(rollover_to_default)
+
+    _shortcuts.extend([inc, dec, reset])
+
+
+def rollover_to_default():
+    cfg = get_config()
+    default = cfg.get("default_rollover")
+    if not mw.col or default is None:
+        return
+    set_rollover(default)
+    tooltip("Reset time: %02d:00" % (default % 24), period=1000)
+    schedule_extend()  # keep the auto-extend timer in sync
 
 
 class ConfigDialog(QDialog):
@@ -159,6 +172,7 @@ class ConfigDialog(QDialog):
 
         self.inc = QKeySequenceEdit(QKeySequence(cfg.get("increase_shortcut", "<")))
         self.dec = QKeySequenceEdit(QKeySequence(cfg.get("decrease_shortcut", ">")))
+        self.setdef = QKeySequenceEdit(QKeySequence(cfg.get("default_shortcut", "Ctrl+<")))
 
         self.default = QSpinBox()
         self.default.setRange(0, 23)
@@ -188,6 +202,7 @@ class ConfigDialog(QDialog):
 
         form.addRow("Increase key:", self.inc)
         form.addRow("Decrease key:", self.dec)
+        form.addRow("Set-to-default key:", self.setdef)
         form.addRow("Default reset time:", self.default)
         layout.addLayout(form)
         layout.addWidget(self.reset)
@@ -221,6 +236,7 @@ class ConfigDialog(QDialog):
         dec = self.dec.keySequence().toString() or ">"
         cfg["increase_shortcut"] = inc
         cfg["decrease_shortcut"] = dec
+        cfg["default_shortcut"] = self.setdef.keySequence().toString() or "Ctrl+<"
         cfg["default_rollover"] = self.default.value()
         cfg["reset_on_review_end"] = self.reset.isChecked()
         cfg["auto_extend_on_reviews"] = self.extend.isChecked()

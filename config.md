@@ -2,6 +2,8 @@
 
 - `increase_shortcut`: key that adds 1 hour to the day reset time. Default `<`.
 - `decrease_shortcut`: key that subtracts 1 hour. Default `>` (Shift+`<`).
+- `default_shortcut`: key that sets the reset time to `default_rollover`. Default
+  `Ctrl+<`.
 - `default_rollover`: the "home" reset hour (0-23). Auto-filled with your current
   value on first run. Change it here to set your own default.
 - `reset_on_review_end`: when `true`, the reset time returns to `default_rollover`

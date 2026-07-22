@@ -1,6 +1,7 @@
 {
   "increase_shortcut": "<",
   "decrease_shortcut": ">",
+  "default_shortcut": "Ctrl+<",
   "default_rollover": null,
   "reset_on_review_end": false,
   "auto_extend_on_reviews": false,
