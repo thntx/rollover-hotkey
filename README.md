@@ -31,8 +31,9 @@ you have already moved the rollover yourself, the automatic bump steps aside and
 leaves your value untouched.
 
 The threshold (how many minutes of headroom to keep) defaults to 10, and a **Detect
-from decks** button fills it with the largest learning / relearning step across your
-deck presets.
+from decks** button fills it with the largest time that can appear on an answer
+button across your deck presets — including Anki's longer Hard delay on the final
+learning step (last step ×1.5).
 
 ## Settings
 

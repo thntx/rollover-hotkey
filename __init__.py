@@ -1,3 +1,4 @@
+import math
 from datetime import datetime, timedelta
 
 from aqt import mw, gui_hooks
@@ -55,15 +56,27 @@ def secs_to_rollover(hour):
     return (boundary - now).total_seconds()
 
 
-def max_deck_step_minutes():
-    """Largest learning/relearning step (in minutes) across all deck presets."""
+# On the final learning/relearning step Anki shows a longer "Hard" delay: the last
+# step multiplied by 1.5 (e.g. a single 10 min step shows 15 min on Hard). We
+# reproduce that so the detected value matches what actually appears on the buttons.
+HARD_LAST_STEP_MULTIPLIER = 1.5
+
+
+def max_intraday_button_minutes():
+    """Largest time (in minutes) that can appear on an answer button while still
+    staying within the day, across every deck preset. Besides the raw steps this
+    accounts for Anki's Hard delay on the final step (last step x1.5), which is the
+    real worst case."""
     best = 0.0
     try:
         for conf in mw.col.decks.all_config():
             for key in ("new", "lapse"):
-                for step in conf.get(key, {}).get("delays", []):
-                    if step > best:
-                        best = step
+                delays = conf.get(key, {}).get("delays", [])
+                if not delays:
+                    continue
+                candidate = max(max(delays), delays[-1] * HARD_LAST_STEP_MULTIPLIER)
+                if candidate > best:
+                    best = candidate
     except Exception:
         return 0.0
     return best
@@ -220,7 +233,7 @@ class ConfigDialog(QDialog):
         layout.addWidget(buttons)
 
     def on_detect(self):
-        step = max_deck_step_minutes()
+        step = max_intraday_button_minutes()
         if step <= 0:
             showWarning(
                 "Could not detect a learning step from your decks. "
@@ -228,7 +241,7 @@ class ConfigDialog(QDialog):
                 parent=self,
             )
             return
-        self.minutes.setValue(max(1, round(step)))
+        self.minutes.setValue(max(1, math.ceil(step)))
 
     def on_accept(self):
         cfg = get_config()

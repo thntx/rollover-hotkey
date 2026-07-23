@@ -15,5 +15,6 @@
   roll over to tomorrow, and the timer re-arms for the next boundary (~1h later).
   Leaving or finishing reviews cancels the timer.
 - `extend_threshold_minutes`: threshold in minutes (default 10). The "Detect from
-  decks" button in the settings dialog fills this with the largest learning /
-  relearning step found across your deck presets.
+  decks" button in the settings dialog fills this with the largest time that can
+  appear on an answer button across your deck presets, including Anki's longer Hard
+  delay on the final learning step (last step x1.5).
