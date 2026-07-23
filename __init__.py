@@ -82,8 +82,15 @@ def max_intraday_button_minutes():
     return best
 
 
+def default_threshold_minutes():
+    """Value used to seed the threshold on first install: the largest intraday
+    button time detected from the decks, or 15 if none can be found."""
+    calc = max_intraday_button_minutes()
+    return max(1, math.ceil(calc)) if calc > 0 else 15
+
+
 def threshold_minutes():
-    return get_config().get("extend_threshold_minutes", 10)
+    return get_config().get("extend_threshold_minutes") or 15
 
 
 _timer = None
@@ -204,7 +211,7 @@ class ConfigDialog(QDialog):
         self.minutes = QSpinBox()
         self.minutes.setRange(1, 1440)
         self.minutes.setSuffix(" min")
-        self.minutes.setValue(int(cfg.get("extend_threshold_minutes", 10)))
+        self.minutes.setValue(int(cfg.get("extend_threshold_minutes") or default_threshold_minutes()))
 
         detect = QPushButton("Detect from decks")
         detect.clicked.connect(self.on_detect)
@@ -272,9 +279,16 @@ def setup_menu():
 
 def on_profile_open():
     cfg = get_config()
+    changed = False
     # First install: seed the default with whatever value the collection has now.
     if cfg.get("default_rollover") is None:
         cfg["default_rollover"] = get_rollover()
+        changed = True
+    # First install: seed the threshold from the user's own deck steps.
+    if cfg.get("extend_threshold_minutes") is None:
+        cfg["extend_threshold_minutes"] = default_threshold_minutes()
+        changed = True
+    if changed:
         save_config(cfg)
     setup_shortcuts()
 

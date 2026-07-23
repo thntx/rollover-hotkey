@@ -14,7 +14,8 @@
   ends; at that moment the reset time is bumped +1 hour so intraday cards don't
   roll over to tomorrow, and the timer re-arms for the next boundary (~1h later).
   Leaving or finishing reviews cancels the timer.
-- `extend_threshold_minutes`: threshold in minutes (default 10). The "Detect from
-  decks" button in the settings dialog fills this with the largest time that can
-  appear on an answer button across your deck presets, including Anki's longer Hard
-  delay on the final learning step (last step x1.5).
+- `extend_threshold_minutes`: threshold in minutes. On first install it is seeded
+  automatically with the largest time that can appear on an answer button across
+  your deck presets (including Anki's longer Hard delay on the final learning step,
+  last step x1.5); it falls back to 15 if nothing can be detected. The "Detect from
+  decks" button in the settings dialog recomputes it at any time.

@@ -30,10 +30,10 @@ cancelled when you leave or finish reviews, then re-armed for the next boundary.
 you have already moved the rollover yourself, the automatic bump steps aside and
 leaves your value untouched.
 
-The threshold (how many minutes of headroom to keep) defaults to 10, and a **Detect
-from decks** button fills it with the largest time that can appear on an answer
-button across your deck presets — including Anki's longer Hard delay on the final
-learning step (last step ×1.5).
+The threshold (how many minutes of headroom to keep) is seeded on first install with
+the largest time that can appear on an answer button across your deck presets —
+including Anki's longer Hard delay on the final learning step (last step ×1.5) — and
+a **Detect from decks** button recomputes it at any time.
 
 ## Settings
 

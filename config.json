@@ -5,5 +5,5 @@
   "default_rollover": null,
   "reset_on_review_end": false,
   "auto_extend_on_reviews": false,
-  "extend_threshold_minutes": 10
+  "extend_threshold_minutes": null
 }
